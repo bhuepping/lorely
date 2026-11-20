@@ -16,3 +16,4 @@ fdroid-check.log
 *.apk.commit
 fdroid-work/
 icon-varianten/
+fdroid-mr/
