@@ -108,7 +108,7 @@ html, body { overscroll-behavior: none; touch-action: none; }   /* kein Pull-to-
 .rs-menu > .brand, .rs-menu > .panel { position: relative; z-index: 1; }
 .rs-menu .brand { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1); flex: none; margin-top: calc(var(--u) * 2); }
 .rs-menu .brand canvas.logo { max-width: 100%; height: auto; }
-.rs-menu .panel { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--u) * 2.5); width: min(480px, 100%); flex: none; margin-top: auto; padding: calc(var(--u) * 2); background: rgba(8, 0, 28, .78); border: 1px solid #ff3fb4; box-sizing: border-box; }
+.rs-menu .panel { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--u) * 2.5); width: min(max(480px, calc(var(--u) * 160)), 100%); flex: none; margin-top: auto; padding: calc(var(--u) * 2); background: rgba(8, 0, 28, .78); border: 1px solid #ff3fb4; box-sizing: border-box; }
 .rs-mrow { display: flex; gap: calc(var(--u) * 2); flex-wrap: wrap; justify-content: center; }
 .rs-mrow .sep { width: calc(var(--u) * 3); }
 .rs-menu button { border: 1px solid #3a4a8a; background: rgba(20, 10, 60, .7); box-shadow: none; border-radius: 0; color: #bfeaff; padding: 0 calc(var(--u) * 3); }
@@ -154,8 +154,8 @@ html, body { overscroll-behavior: none; touch-action: none; }   /* kein Pull-to-
 .rs-menu.tight button.level .meta canvas.px { --kx: .75; }   /* Zeit/Stern/Auto-Symbol eine Stufe kleiner (1,5 px je Bildpunkt bei --u 2) */
 .rs-menu.tight button.rs-go { height: max(40px, calc(var(--u) * 18)); }
 @container (min-aspect-ratio: 13/10) {
-  .rs-menu { flex-direction: row; align-items: center; justify-content: space-around; padding: calc(var(--u) * 4); }
-  .rs-menu .panel { margin-top: 0; width: min(52cqw, 520px); max-height: 100%; overflow-y: auto; gap: calc(var(--u) * 2.5); padding: calc(var(--u) * 2); }
+  .rs-menu { flex-direction: row; align-items: center; justify-content: space-around; padding: calc(var(--u) * 4 + var(--sat)) calc(var(--u) * 4 + var(--sar)) calc(var(--u) * 4 + var(--sab)) calc(var(--u) * 4 + var(--sal)); }   /* quer: Notch links/rechts freihalten */
+  .rs-menu .panel { margin-top: 0; width: min(52cqw, max(520px, calc(var(--u) * 174))); max-height: 100%; overflow-y: auto; gap: calc(var(--u) * 2.5); padding: calc(var(--u) * 2); }   /* Breite wächst mit --u, sonst bricht das Menü bei großen Fenstern um */
   .rs-pick { flex-direction: row; align-items: center; justify-content: center; gap: calc(var(--u) * 3); }
   .rs-pick .rs-mrow.cars { flex: 1; }
   .rs-menu.tight button.rs-go { height: max(38px, calc(var(--u) * 16)); }
@@ -164,8 +164,8 @@ html, body { overscroll-behavior: none; touch-action: none; }   /* kein Pull-to-
   .rs-menu.tight .levels.one { grid-template-columns: minmax(0, 1fr); }
 }
 @container (min-aspect-ratio: 13/10) and (min-width: 1000px) {
-  .rs-menu.tight button.world { height: 36px; }
-  .rs-menu.tight button.rs-go { height: 52px; }
+  .rs-menu.tight button.world { height: max(36px, calc(var(--u) * 12)); }
+  .rs-menu.tight button.rs-go { height: max(52px, calc(var(--u) * 17)); }
   .rs-menu.tight .levels:not(.one) button.level .meta canvas.px { --kx: .64; }   /* 2 Spalten à ~250 px (Tablet quer): Auto-Symbol + lange Zeit + Sterne müssen in eine Kachel */
   .rs-menu.tight .levels:not(.one) button.level .meta { gap: calc(var(--u) * 1.5); }   /* „+123,4 s“ ist ein Zeichen breiter */
 }
