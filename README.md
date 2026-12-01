@@ -5,7 +5,8 @@ Untergründe wie Eis, Sand, Matsch, Schotter und Kopfstein verändern den Grip. 
 ohne Konto, Werbung oder Tracking. Alles (Geometrie, Schrift, Klang) entsteht im Code, es gibt keine Bild- oder Audiodateien.
 
 ## Spielen
-- Browser: `npm install`, dann `npm run dev` und die angezeigte Adresse öffnen (Node >= 20).
+- Browser: https://bhuepping.github.io/lorely/ (Stand des letzten Releases).
+- Lokal: `npm install`, dann `npm run dev` und die angezeigte Adresse öffnen (Node >= 20).
 - Android: APK aus den Releases installieren oder selbst bauen, siehe [docs/build.md](docs/build.md).
 
 ## Steuerung
