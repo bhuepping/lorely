@@ -57,7 +57,7 @@ const nearMap = async (page, want, shotPre) => {
     const h0 = await hash(), p0 = await pos();
     await page.keyboard.down('ArrowUp'); await sleep(1800); await page.keyboard.up('ArrowUp'); await sleep(300);
     const h1 = await hash(), p1 = await pos(), f = await st();
-    if (p0 === p1) await fail('Karte Nah: Auto fährt nicht (Test)');
+    if (p0 === p1) await fail('Karte Nah: Auto fährt nicht (Test) ' + p0 + ' ' + JSON.stringify(await page.evaluate(() => { const c = window.__rennspiel.car; return { v: c.speed, drowned: c.drowned, flip: c.flipT, surf: document.getElementById('rs-surface').dataset.t, paused: window.__rsPaused(), end: !document.getElementById('rs-end').classList.contains('hidden') }; })));
     if (h0 === h1) await fail(`Karte Nah: Ausschnitt fährt nicht mit (${p0} -> ${p1})`);
     if (!f.open || f.paused || Math.abs(f.x - 50) > 1 || Math.abs(f.y - 50) > 1) await fail('Karte Nah: nach der Fahrt nicht mehr offen/mittig: ' + JSON.stringify(f));
     await page.click('.rs-bigmap .zoom'); await sleep(500);
@@ -102,7 +102,7 @@ const verdict = async (key, problem) => {
 let page;
 const srv = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
 let browser;
-const fail = async (msg) => { console.error('FAIL:', msg); await browser?.close(); srv.kill(); process.exit(1); };
+const fail = async (msg) => { console.error('FAIL:', msg); await page?.screenshot({ path: `${SHOTS}/rennspiel-FAIL.png` }).catch(() => {}); console.error('Zustand:', await page?.evaluate(() => { const g = window.__rennspiel, r = g?.run; return JSON.stringify({ lv: r?.course?.id ?? r?.course?.name, mode: r?.mode, state: r?.state, t: r?.time ?? r?.t, pos: g?.car?.pos?.map(Math.round), len: r?.course?.length }); }).catch((e) => String(e))); await browser?.close(); srv.kill(); process.exit(1); };
 try {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/`)).ok) break; } catch {} await sleep(100); }
   browser = await chromium.launch({ executablePath: exe, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -332,7 +332,7 @@ try {
     const D2 = await page.evaluate(() => ({ x: window.__rennspiel.car.pos[0], v: window.__rennspiel.car.speed }));
     await page.keyboard.up('ArrowUp');
     console.log('Absaufen:', JSON.stringify([placed, D1, D2]));
-    if (!D1.drowned || !(D1.v < 0.8) || !D1.alert || Math.abs(D2.x - D1.x) > 1.5) await fail('Absaufen: Auto steht nicht/Kran blinkt nicht ' + JSON.stringify([D1, D2]));
+    if (!D1.drowned || !(D2.v < 0.8) || !D1.alert || Math.abs(D2.x - D1.x) > 1.5)   /* Tempo erst nach dem Ausrollen: 300 ms nach dem Absaufen rollt der Buggy bei wenig fps noch knapp drüber */ await fail('Absaufen: Auto steht nicht/Kran blinkt nicht ' + JSON.stringify([D1, D2]));
     await page.click('button[title^="Zurück auf"]'); await sleep(300);
     await page.keyboard.down('ArrowUp'); await sleep(1500);
     const D3 = await page.evaluate(() => ({ drowned: window.__rennspiel.car.drowned, v: window.__rennspiel.car.speed, alert: document.querySelector('button[title^="Zurück auf"]').classList.contains('alert') }));
@@ -547,6 +547,8 @@ try {
     await home(); await page.click('.rs-tile.world[title="Vorstadt"]'); await pick(page, 'etappe_vorstadt');
     await page.waitForSelector('#rs-speed', { state: 'visible' }); await sleep(600);
     await nearMap(page, true, `${SHOTS}/rennspiel-karte-vorstadt`);
+    await home(); await page.click('.rs-tile.world[title="Vorstadt"]'); await pick(page, 'etappe_vorstadt');   // neu starten: ein schnelles Auto steht nach der ersten Probefahrt schon an der Hauswand der ersten Kurve
+    await page.waitForSelector('#rs-speed', { state: 'visible' }); await sleep(600);
     await page.setViewportSize({ width: 360, height: 740 }); await sleep(300);   // Handy hochkant: Knopf im Bild, beide Stufen
     await nearMap(page, true); await page.setViewportSize({ width: 1280, height: 800 });
     await home(); await page.click('.rs-tile.world[title="Offroad"]'); await pick(page, 'furtwald');

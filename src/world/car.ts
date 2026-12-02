@@ -236,29 +236,33 @@ function lightTexture(): THREE.CanvasTexture {
   return _lightTex;
 }
 
-/** Beweglicher Fahrwerksteil des Buggys: Querlenker, Radträger und Federbein (gestreift wie eine Feder) je Rad in EINEM Mesh;
- *  die Enden folgen jedes Bild dem Rad (Federweg), die oberen Enden sitzen fest an der Karosserie. Nur Optik. */
+/** Beweglicher Fahrwerksteil des Buggys: Querlenker, Radträger und Federbein (gestreift wie eine Feder) je Rad.
+ *  Hängt hinten an der Karosserie-Geometrie (kein eigener Draw Call); die Enden folgen jedes Bild dem Rad (Federweg),
+ *  die oberen Enden sitzen fest an der Karosserie. Nur Optik. */
 class LinkMesh {
-  readonly mesh: THREE.Mesh;
-  private readonly pos: Float32Array; private readonly nor: Float32Array;
   private static readonly STRIPES = 5;
   private static readonly PER = 3 + LinkMesh.STRIPES;   // Boxen je Rad
-  constructor(private car: Vehicle, private doms: number[][], private w: number, private lowY: number, p: CarParams) {
-    const n = 4 * LinkMesh.PER * 36;
-    this.pos = new Float32Array(n * 3); this.nor = new Float32Array(n * 3);
-    const col = new Float32Array(n * 3), c = new THREE.Color();
+  static readonly VERTS = 4 * LinkMesh.PER * 36;
+  private readonly posA: THREE.BufferAttribute; private readonly norA: THREE.BufferAttribute;
+  private readonly pos: Float32Array; private readonly nor: Float32Array;
+  /** `g`: Karosserie mit VERTS freien Ecken ab `at` (nicht indiziert, position/normal/color) */
+  constructor(private car: Vehicle, private doms: number[][], private w: number, private lowY: number, g: THREE.BufferGeometry, private at: number) {
+    this.posA = g.attributes.position as THREE.BufferAttribute; this.norA = g.attributes.normal as THREE.BufferAttribute;
+    this.posA.setUsage(THREE.DynamicDrawUsage); this.norA.setUsage(THREE.DynamicDrawUsage);
+    this.pos = this.posA.array as Float32Array; this.nor = this.norA.array as Float32Array;
+    const col = g.attributes.color.array as Float32Array, c = new THREE.Color();
     const RED = 0xd8342a, DARK = 0x3a3c44, STEEL = 0xa8aab2;
     for (let i = 0; i < 4; i++) for (let k = 0; k < LinkMesh.PER; k++) {
       c.set(k < 3 ? STEEL : (k % 2 ? RED : DARK));
-      for (let v = 0; v < 36; v++) { const o = ((i * LinkMesh.PER + k) * 36 + v) * 3; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; }
+      for (let v = 0; v < 36; v++) { const o = (at + (i * LinkMesh.PER + k) * 36 + v) * 3; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; }
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    this.mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
-    this.mesh.frustumCulled = false;
-    void p;
+  }
+  /** Karosserie-Teile zu einer Geometrie zusammenfügen, mit Platz für das Fahrwerk dahinter */
+  static withRoom(parts: THREE.BufferGeometry[]): { g: THREE.BufferGeometry; at: number } {
+    const body = mergeGeometries(parts.map((q) => { const r = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) r.setAttribute(k, q.attributes[k]); return r; }))!;
+    const at = body.attributes.position.count, n = at + LinkMesh.VERTS, g = new THREE.BufferGeometry();
+    for (const k of ['position', 'normal', 'color']) { const a = new Float32Array(n * 3); a.set(body.attributes[k].array as Float32Array); g.setAttribute(k, new THREE.BufferAttribute(a, 3)); }
+    return { g, at };
   }
   /** Quader von a nach b mit Querschnitt t x t2 an Platz `slot` schreiben */
   private box(slot: number, a: number[], b: number[], t: number, t2: number): void {
@@ -273,7 +277,7 @@ class LinkMesh {
       [[0, 4, 5, 1], [-vx, -vy, -vz]], [[3, 2, 6, 7], [vx, vy, vz]],
       [[0, 3, 7, 4], [-ux, -uy, -uz]], [[1, 5, 6, 2], [ux, uy, uz]],
     ];
-    let o = slot * 36 * 3;
+    let o = (this.at + slot * 36) * 3;
     for (const [q, nv] of faces) for (const k of [0, 1, 2, 0, 2, 3]) {
       const pt = P[q[k]]; this.pos[o] = pt[0]; this.pos[o + 1] = pt[1]; this.pos[o + 2] = pt[2];
       this.nor[o] = nv[0]; this.nor[o + 1] = nv[1]; this.nor[o + 2] = nv[2]; o += 3;
@@ -296,8 +300,7 @@ class LinkMesh {
         this.box(base + 3 + k, at(t0), at(t1), 0.12, 0.12);
       }
     }
-    (this.mesh.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
-    (this.mesh.geometry.attributes.normal as THREE.BufferAttribute).needsUpdate = true;
+    for (const a of [this.posA, this.norA]) { a.clearUpdateRanges(); a.addUpdateRange(this.at * 3, LinkMesh.VERTS * 3); a.needsUpdate = true; }   // nur das Fahrwerk hochladen
   }
 }
 
@@ -349,9 +352,9 @@ export class CarMesh {
         bx(dx, base + 0.14, z + 0.05, 0.13, 0.32, 0.13, DARK);
         doms.push([dx + sx * 0.03, base + 0.3, z + 0.05]);
       });
-      this.links = new LinkMesh(car, doms, w, lowY, p);
-      this.root.add(this.links.mesh);
-      const body = new THREE.Mesh(mergeGeometries(parts)!, new THREE.MeshLambertMaterial({ vertexColors: true })); this.root.add(body);
+      const { g, at } = LinkMesh.withRoom(parts);
+      this.links = new LinkMesh(car, doms, w, lowY, g, at);
+      const body = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); body.frustumCulled = false; this.root.add(body);
     } else {
       this.root.add(buildHatchBody(p, car.mount));
     }
@@ -389,7 +392,7 @@ export class CarMesh {
   /** Reifen der angetriebenen Achse(n) einfärben (Auto-Symbole im Menü); Räder 0/1 vorn, 2/3 hinten */
   markDriven(drive: 'FWD' | 'RWD' | 'AWD', color = 0xe8281e): void {
     const m = new THREE.MeshLambertMaterial({ color });
-    this.wheels.forEach((w, i) => { if (i < 2 ? drive !== 'RWD' : drive !== 'FWD') w.spin.material = m; });
+    this.wheels.forEach((w, i) => { if (i < 2 ? drive !== 'RWD' : drive !== 'FWD') { w.spin.material = m; for (const c of w.spin.children) (c as THREE.Mesh).material = m; } });   // Speiche mit: sie steht über die Reifenflanke und deckt im kleinen Symbol sonst das Rot zu
   }
 
   /** Lichter: 1 Mesh Lampenflächen (Vertexfarben) + 1 additives Mesh (Lichtkegel auf der Straße, Schein). Farben nur bei Zustandswechsel. */

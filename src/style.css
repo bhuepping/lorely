@@ -31,8 +31,8 @@ html, body { overscroll-behavior: none; touch-action: none; }   /* kein Pull-to-
 @container (max-width: 440px) { .rs-plus { left: 50%; top: 100%; margin: calc(var(--u) * 4) 0 0; transform: translateX(-50%); } .rs-plus.go { animation-name: rs-plus-c; } }   /* schmal: das +N unter der Restzeit statt daneben */
 @keyframes rs-plus-c { 0% { opacity: 1; transform: translate(-50%, calc(var(--u) * 2)); } 99% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
 @container (max-width: 440px) { #rs-time { --kx: .8; } }   /* Uhr „12:34“ ist breiter als eine Restzeit: eine Stufe kleiner, sonst klebt sie an Tempo und Knöpfen */
-@container (max-width: 380px) { #rs-speed, #rs-time { --kx: .75; } .rs-mid { left: auto; right: calc(var(--tb) * 3 + var(--u) * 7 + 10px); transform: none; } }   /* ≤ 380 px: große Ziffern eine Stufe kleiner, Restzeit rückt neben die Knöpfe – hält bis 320 px den Abstand */
-@container (max-width: 340px) { #rs-speed { --kx: .62; } #rs-time { --kx: .44; } .rs-tools { gap: calc(var(--u) * 1); } .rs-mid { right: calc(var(--tb) * 3 + var(--u) * 5 + 12px); } }   /* ≤ 340 px mit drei Knöpfen (Pause, Vollbild, Ansicht): Ziffern noch kleiner, Knöpfe enger */
+@container (max-width: 400px) { #rs-speed, #rs-time { --kx: .75; } .rs-mid { left: auto; right: calc(var(--tb) * 3 + var(--u) * 7 + 10px); transform: none; } }   /* ≤ 400 px: große Ziffern eine Stufe kleiner, Restzeit rückt neben die Knöpfe – hält bis 320 px den Abstand */
+@container (max-width: 340px) { #rs-speed { --kx: .62; } #rs-time { --kx: .44; } .rs-tools { gap: calc(var(--u) * 1); } .rs-mid { right: calc(var(--tb) * 3 + var(--u) * 5 + 12px); } .rs-plus { left: auto; right: 0; transform: none; } .rs-plus.go { animation-name: rs-plus; } }   /* ≤ 340 px mit drei Knöpfen (Pause, Vollbild, Ansicht): Ziffern noch kleiner, Knöpfe enger; +N rechtsbündig unter der Restzeit (mittig träfe es die Untergrund-Anzeige) */
 @keyframes rs-plus { 0% { opacity: 1; transform: translateY(calc(var(--u) * 2)); } 99% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }
 .rs-nav { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: calc(var(--u) * 2); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 1); padding: calc(var(--u) * 1) calc(var(--u) * 2); opacity: 0; transition: opacity .45s linear; }
 @container (max-width: 440px) { .rs-nav { margin-top: calc(var(--u) * 22); } }   /* schmal: unter Tempo + Untergrund, überlappt nichts */
@@ -158,6 +158,7 @@ html, body { overscroll-behavior: none; touch-action: none; }   /* kein Pull-to-
   .rs-menu .panel { margin-top: 0; width: min(52cqw, max(520px, calc(var(--u) * 174))); max-height: 100%; overflow-y: auto; gap: calc(var(--u) * 2.5); padding: calc(var(--u) * 2); }   /* Breite wächst mit --u, sonst bricht das Menü bei großen Fenstern um */
   .rs-pick { flex-direction: row; align-items: center; justify-content: center; gap: calc(var(--u) * 3); }
   .rs-pick .rs-mrow.cars { flex: 1; }
+  .rs-menu.tight button.mode.car { height: max(62px, calc(var(--u) * 21)); }   /* Symbol (45 px) + Bestwert (14 px) passen ganz hinein; die Zeile ist durch ⏱★/⚙ daneben ohnehin so hoch */
   .rs-menu.tight button.rs-go { height: max(38px, calc(var(--u) * 16)); }
   .rs-menu.tight { padding-block: calc(var(--u) * 2); }
   .rs-menu.tight .levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 1) calc(var(--u) * 3); }   /* quer und zu niedrig: 2 Spalten, kein Scrollen im Panel */
